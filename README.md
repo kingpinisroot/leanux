@@ -44,7 +44,7 @@ Describe your task in natural language. Leanux generates the corresponding Linux
   Copy it and run it yourself in your terminal.
 </p>
 
-✨ Features
+# ✨ Features
 
 Feature	Description
 Natural language input	Describe tasks without memorizing syntax
