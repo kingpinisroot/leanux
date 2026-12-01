@@ -14,7 +14,7 @@
 
 ⸻
 
-# What is Leanux?
+# ❓ What is Leanux?
 
 Linux is powerful. Its command-line tools are even more powerful.
 
