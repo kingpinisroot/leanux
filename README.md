@@ -1,35 +1,128 @@
-# Leanux Quickcommand
+<h1 align="center">Leanux</h1>
 
-## Sicherheitsgrenze der Befehlsprüfung
+<p align="center">
+  <strong>Plain language in. Raw shell command out.</strong>
+  <br />
+  <sub>Your intent, translated into Linux commands. No chat bloat. Just command-line productivity.</sub>
+</p>
 
-Der Validator unterstützt die **manuelle Prüfung** vorgeschlagener Befehle; er ist keine Sandbox und garantiert weder Sicherheit noch vollständiges Verständnis von Bash. Vorschläge vor der Ausführung selbst prüfen. Insbesondere können Programme selbst Dateien ändern oder weitere Programme starten, etwa `cp /dev/null /tmp/example` oder `git`-Hooks. Auch Umgebungsvariablen, Aliase, Funktionen, PATH, Symlinks und Änderungen nach der Prüfung können die Wirkung verändern.
+<p align="center">
+  <img src="https://img.shields.io/badge/Platform-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black" alt="Linux" />
+  <img src="https://img.shields.io/badge/Shell-Bash-4EAA25?style=for-the-badge&logo=gnubash&logoColor=white" alt="Bash" />
+  <img src="https://img.shields.io/badge/Interface-GTK4-5796D8?style=for-the-badge&logo=gtk&logoColor=white" alt="GTK4" />
+  <img src="https://img.shields.io/badge/Status-In_Development-orange?style=for-the-badge" alt="In Development" />
+</p>
 
-Die Prüfung akzeptiert einzelne Befehle und einfache Pipelines mit Ein-/Ausgabeumleitungen. Schreibumleitungen und `tee`-Dateien müssen statische absolute Pfade außerhalb der geschützten Verzeichnisse sein; `/dev/null` ist erlaubt. Einige bekannte gefährliche Befehle und Optionen werden gesperrt. Verkettungen, Substitutionen, Hintergrundausführung, Here-Documents, erkannte Interpreter und bestimmte Wrapper werden abgelehnt. Die Prüfung ist konservativ, aber kein vollständiger Shell-Parser: Nicht ausdrücklich geprüfte Syntax und Programme dürfen nicht als sicher verstanden werden; auch zitierte Zeichen können zu vorsichtiger Ablehnung führen.
+---
 
-## Installation: Fehler und Grenzen
+# ❓ What is Leanux?
 
-Die Bash-Integration verwaltet einen markierten Block, eine Loader-Kopie und eine Verwaltungsdatei. Vor Änderungen wird ein privates Journal neben der Bash-Konfiguration angelegt und synchronisiert. Die nächste Installation oder Deinstallation setzt eine unterbrochene Änderung anhand des Journals zurück; bereits abgeschlossene Änderungen bleiben erhalten. Vor einem Rollback oder dem Entfernen eines COMMIT-Journals werden sämtliche Einträge, Fortschrittsmeldungen sowie Inhalte und Metadaten der Zielzustände geprüft. Bei Abweichungen bricht die Wiederherstellung ab und lässt das Journal zur manuellen Prüfung bestehen. Alte Journale des Formats 1 enthalten keine vollständigen Zielmetadaten und werden deshalb nicht automatisch verarbeitet. Das Journal enthält auch den ursprünglichen Inhalt der Bash-Konfiguration und muss daher privat bleiben.
+Linux is powerful. Its command-line tools are even more powerful.
 
-Gleichzeitige Leanux-Verwaltungsaufrufe für dieselbe Bash-Konfiguration werden durch eine dauerhaft verbleibende `.leanux-lock`-Datei serialisiert. Bei jedem Öffnen werden die Verzeichniskomponenten anhand gehaltener Dateideskriptoren geprüft: Sie müssen dem aktuellen Benutzer oder root gehören und dürfen nicht für Gruppe oder andere schreibbar sein; vertrauenswürdige Sticky-Verzeichnisse wie `/tmp` sind ausgenommen. Bestehende verwaltete Dateien dürfen ebenfalls nicht für Gruppe oder andere schreibbar sein. Damit werden auch schreibberechtigende POSIX-ACLs über die effektiven Modusbits abgelehnt.
+But knowing what you want to do and knowing the exact command to do it are two different things.
 
-Die Sicherheitsgrenze vertraut root und allen Prozessen derselben Benutzerkennung. Ein fremder Prozess, der bereits vor der Rechteprüfung einen schreibenden Dateideskriptor erhalten hat, kann Dateiinhalte weiterhin parallel verändern. Linux bietet für `rename` und `unlink` keinen atomaren Vergleich mit einem zuvor geprüften Inode und Inhalt. Deshalb kann ein gleichberechtigter Prozess eine Datei zwischen letzter Prüfung und Änderung austauschen; auch das Austauschen einer Sperrdatei oder eines Verzeichnisses ist mit gleichen Rechten möglich. Die Sperre ist kooperativ und gilt nicht für unterschiedliche Bash-Konfigurationen mit demselben Loader. Diese Fälle dürfen nicht als geschützt gelten.
+Need to find large files? Inspect a process? Search through hundreds of files? Synchronize directories with specific exclusions?
 
-Der Wiederanlauf setzt voraus, dass das Journal und die zugehörigen Verzeichnisse verfügbar und unverändert bleiben. Bei I/O-Fehlern, nicht unterstützter Dateisystem-Synchronisation oder einem erneuten Fehler während der Wiederherstellung kann manuelle Hilfe notwendig sein; die ursprüngliche Fehlermeldung und ein etwaiger Rollback-Fehler werden ausgegeben. Vor einer manuellen Bereinigung Journal und betroffene Dateien sichern. Temporäre Dateien oder neu angelegte leere Verzeichnisse können nach abruptem Abbruch zurückbleiben. Die Implementierung benötigt Linux mit `/proc` und `renameat2` mit `RENAME_NOREPLACE`.
+You shouldn’t have to dig through endless documentation just to remember the right flags.
 
-Beim Ersetzen werden Eigentümer, Modus, Gruppe und erweiterte Attribute einschließlich ACL-Daten geprüft; die Wiederherstellung speichert alte und erwartete neue Werte im Journal und bereitet zurückzusetzende Dateien vor der atomaren Veröffentlichung mit ihren ursprünglichen Metadaten vor. Eigentümer müssen dem aktuellen Benutzer gehören und Dateien dürfen keine weiteren Hardlinks haben. Dateisysteme und Berechtigungen können die vollständige Übernahme von Metadaten einschränken. Gleichzeitige Änderungen an Dateiinhalten oder Metadaten bleiben ein Restrisiko.
+Leanux bridges that gap.
 
-## Review und Reproduktion
+Describe your task in natural language. Leanux generates the corresponding Linux command, ready for you to review and copy.
 
-- `printf x | tee -`: wird abgelehnt, weil `-` für `tee` ein relativer Dateiname ist. `tee -- /tmp/output.txt` bleibt zulässig.
-- `printf x > /etc/example`: wird abgelehnt; `cp /dev/null /tmp/example` wird akzeptiert und kann dennoch schreiben. Die Freigabe ist keine Sicherheitsgarantie.
-- `pytest -q tests/test_command.py tests/test_bashrc.py tests/test_bashrc_recovery.py` prüft unter anderem künstliche Fehler bei Installation, Aktualisierung und Deinstallation sowie deren Wiederherstellung. Weitere Tests beenden Kindprozesse nach eingehängten Synchronisierungs-, Metadaten-, Umbenennungs- und Löschoperationen und prüfen Wiederanlauf, Konflikte und die Sperre. Nicht jeder interne Bibliotheks- oder Kernelvorgang wird abgefangen; reale Stromausfälle werden nicht simuliert.
+# ⚡ How it works
 
-## Voraussetzungen und Konfiguration
+<p align="center">
+  <strong>01 · Describe</strong>
+  <br />
+  Tell Leanux what you want to accomplish.
+  <br /><br />
+  <strong>02 · Generate</strong>
+  <br />
+  Get a command matching your intent.
+  <br /><br />
+  <strong>03 · Copy</strong>
+  <br />
+  Copy it and run it yourself in your terminal.
+</p>
 
-Für die GUI werden PyGObject, GTK 4 und libadwaita benötigt. Unter Ubuntu können beispielsweise die Systempakete `python3-gi`, `gir1.2-gtk-4.0` und `gir1.2-adw-1` benötigt werden; die verwendete Python-Umgebung muss das Systemmodul `gi` sehen können. Die CLI benötigt diese GUI-Pakete nicht.
+# ✨ Features
 
-Provider-URLs müssen HTTPS verwenden; unverschlüsseltes HTTP ist nur für `localhost` und Loopback-IP-Adressen zulässig. Bisherige entfernte HTTP-Konfigurationen müssen auf HTTPS umgestellt werden.
+| Feature | Description |
+|---|---|
+| Natural language input | Describe tasks without memorizing syntax |
+| Linux command generation | From everyday commands to specialized utilities |
+| Copy-to-clipboard | Get your command without unnecessary steps |
+| Focused interface | No chat history or conversational clutter |
+| AI-assisted translation | Understands different phrasings and technical terminology |
+| User-controlled execution | You decide what gets executed |
 
-Antworten, die als Befehl mit `?` enden, können mit `COMMAND:` gekennzeichnet werden, zum Beispiel `COMMAND: ls datei?`. Ohne Präfix bleibt die bisherige Einordnung als Rückfrage aus Kompatibilitätsgründen bestehen. Die Kennzeichnung ändert nichts daran, dass ein Befehl manuell geprüft werden muss.
+# 💡 What can you ask?
 
-Benchmark-Läufe werden in getrennten Verzeichnissen unter `benchmark-results/` abgelegt. Der API-Schlüssel wird über die Standardeingabe an `curl` übergeben, nicht als Prozessargument.
+**Find all files larger than 500 MB.**
+
+```bash
+find . -type f -size +500M
+```
+
+**Show me the last 20 lines of a log file.**
+
+```bash
+tail -n 20 application.log
+```
+
+**Find which process is using port 3001.**
+
+```bash
+sudo fuser -v 3001/tcp
+```
+
+These are illustrative examples of the intended workflow.
+
+# 🔒 Safety by design
+
+Leanux is a command generator. Not a terminal agent.
+
+**Leanux does not execute commands.**
+
+- No automatic shell execution.
+- No background scripts.
+- No filesystem inspection.
+- No autonomous system modifications.
+- No hidden terminal operations.
+
+Generated commands are displayed for you to inspect and copy.
+
+You remain in control of your system at all times.
+
+# 🧠 Why AI?
+
+Natural language is not a fixed command syntax.
+
+The same task can be described in many different ways. Static command lists and keyword matching cannot reliably understand every variation.
+
+AI provides the flexibility to interpret intent and translate it into the appropriate shell syntax.
+
+The model is the engine behind the translation. The product remains deliberately simple.
+
+# 🎯 The philosophy
+
+One purpose. One result. No unnecessary conversation.
+
+Leanux is designed to reduce the time between knowing what you want to do and having the command to do it.
+
+The terminal stays where it belongs: in your hands.
+
+---
+
+<p align="center">
+  <sub>Built for Linux users who would rather get things done than memorize every command-line flag.</sub>
+  <br />
+  <strong>🐧 Leanux</strong>
+</p>
+
+## 🔧 Technical Documentation
+
+Implementation details, command-validation boundaries, Bash integration,
+recovery behavior, known limitations and reproducible security tests:
+
+- [Technical and Security Documentation (German)](docs/TECHNICAL-SECURITY.md)
