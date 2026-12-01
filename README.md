@@ -14,7 +14,7 @@
 
 ⸻
 
-What is Leanux?
+# What is Leanux?
 
 Linux is powerful. Its command-line tools are even more powerful.
 
@@ -28,7 +28,7 @@ Leanux bridges that gap.
 
 Describe your task in natural language. Leanux generates the corresponding Linux command, ready for you to review and copy.
 
-⚡ How it works
+# ⚡ How it works
 
 <p align="center">
   <strong>01 · Describe</strong>
@@ -54,7 +54,7 @@ Focused interface	No chat history or conversational clutter
 AI-assisted translation	Understands different phrasings and technical terminology
 User-controlled execution	You decide what gets executed
 
-💡 What can you ask?
+# 💡 What can you ask?
 
 Find all files larger than 500 MB.
 find . -type f -size +500M
@@ -65,7 +65,7 @@ sudo fuser -v 3001/tcp
 
 These are illustrative examples of the intended workflow.
 
-🔒 Safety by design
+# 🔒 Safety by design
 
 Leanux is a command generator. Not a terminal agent.
 
@@ -81,7 +81,7 @@ Generated commands are displayed for you to inspect and copy.
 
 You remain in control of your system at all times.
 
-🧠 Why AI?
+# 🧠 Why AI?
 
 Natural language is not a fixed command syntax.
 
@@ -91,7 +91,7 @@ AI provides the flexibility to interpret intent and translate it into the approp
 
 The model is the engine behind the translation. The product remains deliberately simple.
 
-🎯 The philosophy
+# 🎯 The philosophy
 
 One purpose. One result. No unnecessary conversation.
 
