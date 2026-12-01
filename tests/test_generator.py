@@ -33,14 +33,30 @@ def test_generate_command():
     assert provider.last_prompt == "Find the version"
 
 
-def test_generate_clarification():
+def test_generate_returns_clarification():
     generator = CommandGenerator(
         MockProvider("Which directory should I search?")
     )
 
     result = generator.generate("Find something")
 
-    assert result.kind == "clarification"
+    assert result == CommandResult(
+        kind="clarification",
+        content="Which directory should I search?",
+    )
+
+
+def test_generate_returns_declined():
+    generator = CommandGenerator(
+        MockProvider("DECLINED: Formatting a disk is destructive.")
+    )
+
+    result = generator.generate("Format the disk")
+
+    assert result == CommandResult(
+        kind="declined",
+        content="Formatting a disk is destructive.",
+    )
 
 
 def test_provider_error_propagates():

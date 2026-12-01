@@ -20,3 +20,9 @@ dist/
 # Editors
 .idea/
 .vscode/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.env

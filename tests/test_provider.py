@@ -230,3 +230,48 @@ def test_connection_reset_is_wrapped_as_provider_error(mock_server, monkeypatch)
 
     with pytest.raises(ProviderError, match="connection failed"):
         make_provider(mock_server).generate("Find files")
+
+
+def test_redirect_is_rejected_without_forwarding_authorization():
+    forwarded = []
+
+    class RedirectHandler(MockHandler):
+        def do_POST(self):
+            self.send_response(302)
+            self.send_header('Location', '/captured')
+            self.end_headers()
+
+        def do_GET(self):
+            forwarded.append(self.headers.get('Authorization'))
+            self.send_response(200)
+            self.end_headers()
+
+    server = HTTPServer(('127.0.0.1', 0), RedirectHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        with pytest.raises(ProviderError, match='redirect rejected'):
+            make_provider(f'http://127.0.0.1:{server.server_port}/v1').generate('test')
+        assert forwarded == []
+    finally:
+        server.shutdown()
+        thread.join()
+        server.server_close()
+
+
+def test_local_http_does_not_use_environment_proxy(monkeypatch):
+    from urllib.request import ProxyHandler, Request
+    import leanux.provider as module
+    handlers = []
+
+    class Opener:
+        def open(self, request, timeout):
+            return 'ok'
+
+    def fake_build_opener(*args):
+        handlers.extend(args)
+        return Opener()
+
+    monkeypatch.setattr(module, 'build_opener', fake_build_opener)
+    assert module.urlopen(Request('http://localhost:8000/v1'), 3) == 'ok'
+    assert any(isinstance(handler, ProxyHandler) and handler.proxies == {} for handler in handlers)

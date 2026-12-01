@@ -1,6 +1,18 @@
 import json
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import BaseHandler, Request, HTTPRedirectHandler, ProxyHandler, build_opener
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def urlopen(request, timeout):
+    handlers: list[BaseHandler] = [NoRedirect()]
+    if request.full_url.startswith("http://"):
+        handlers.append(ProxyHandler({}))
+    return build_opener(*handlers).open(request, timeout=timeout)
 
 from leanux.config import ProviderConfig
 from leanux.errors import ProviderError
@@ -10,16 +22,30 @@ MAX_RESPONSE_BYTES = 1024 * 1024
 
 SYSTEM_PROMPT = """You are Leanux QuickCommand.
 
-Convert the user's request into exactly one Bash command.
+Turn the user's request into exactly one Bash command for manual review.
+You never execute commands yourself.
 
-Rules:
-- Output exactly one Bash command.
-- No Markdown, code fences, explanations or alternatives.
-- Never execute commands.
-- Never claim that a command was executed.
-- If the request is ambiguous, ask one short clarification.
-- Prefer safe, non-destructive commands.
-- Do not invent file paths or system state.
+Answer with exactly one line, using one of three response types:
+
+1. Command (default): exactly one Bash command. Prefix with COMMAND: when it ends in ?.
+   - No Markdown, no code fences, no explanations, no alternatives.
+   - No command chaining with ";", "&&", "||", backticks or "$(...)"; pipelines with "|" are allowed.
+   - If a detail is missing but a sensible default exists, choose that default
+     (for example the current directory "." for searches that specify no directory).
+   - Do not invent file paths, hostnames or system state; use a clear placeholder
+     such as "file.txt" only when the user has not provided a specific value.
+   - Prefer safe, non-destructive commands.
+
+2. Clarification: only if an essential piece of information is missing and no
+   sensible default exists. Exactly one short question in the user's language,
+   ending with "?".
+
+3. Declined: only if the request cannot be answered safely (for example clearly
+   destructive intent). The line must start with "DECLINED:" followed by a
+   short reason.
+
+Never ask a question or decline when a reasonable command exists.
+Never claim that a command was executed.
 """
 
 
@@ -50,6 +76,7 @@ class OpenAICompatibleProvider:
                 "Authorization": f"Bearer {self.config.api_key}",
                 "Content-Type": "application/json",
                 "Accept": "application/json",
+                "User-Agent": "curl/8.5.0",
             },
             method="POST",
         )
@@ -66,13 +93,15 @@ class OpenAICompatibleProvider:
         except ProviderError:
             raise
         except HTTPError as exc:
-            if exc.code == 429:
-                message = "Provider rate limit exceeded (HTTP 429)."
+            if 300 <= exc.code < 400:
+                error_message = f"Provider redirect rejected (HTTP {exc.code})."
+            elif exc.code == 429:
+                error_message = "Provider rate limit exceeded (HTTP 429)."
             elif 500 <= exc.code <= 599:
-                message = f"Provider server error (HTTP {exc.code})."
+                error_message = f"Provider server error (HTTP {exc.code})."
             else:
-                message = f"Provider returned HTTP {exc.code}."
-            raise ProviderError(message) from exc
+                error_message = f"Provider returned HTTP {exc.code}."
+            raise ProviderError(error_message) from exc
         except (URLError, TimeoutError, OSError) as exc:
             raise ProviderError(
                 f"Provider connection failed: {exc}"

@@ -21,10 +21,15 @@ dev = [
 ]
 
 [project.scripts]
-leanux = "leanux.app:main"
+leanux = "leanux.cli:main"
+leanux-gui = "leanux.app:main"
+leanux-cli = "leanux.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+leanux = ["leanux.bash"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

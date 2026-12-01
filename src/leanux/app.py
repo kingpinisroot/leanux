@@ -1,9 +1,13 @@
-import gi
-
-gi.require_version("Gtk", "4.0")
-gi.require_version("Adw", "1")
-
-from gi.repository import Adw
+try:
+    import gi
+    gi.require_version("Gtk", "4.0")
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw
+except (ImportError, ValueError) as exc:
+    raise SystemExit(
+        "GUI benötigt PyGObject, GTK 4 und libadwaita. "
+        "Installationshinweise stehen in der README."
+    ) from exc
 
 from leanux.window import MainWindow
 

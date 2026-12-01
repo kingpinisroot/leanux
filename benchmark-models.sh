@@ -2,9 +2,6 @@
 set -Eeuo pipefail
 
 API_URL="https://api.groq.com/openai/v1/chat/completions"
-OUT_DIR="$PWD/benchmark-results"
-RAW_DIR="$OUT_DIR/raw"
-CSV="$OUT_DIR/results.csv"
 
 MODELS=(
     "qwen/qwen3.8-27b"
@@ -39,6 +36,10 @@ if ! command -v jq >/dev/null 2>&1; then
     exit 1
 fi
 
+mkdir -p "$PWD/benchmark-results"
+OUT_DIR=$(mktemp -d "$PWD/benchmark-results/run-$(date +%Y%m%d-%H%M%S)-XXXXXX")
+RAW_DIR="$OUT_DIR/raw"
+CSV="$OUT_DIR/results.csv"
 mkdir -p "$RAW_DIR"
 
 printf '%s\n' \
@@ -89,13 +90,13 @@ for model in "${MODELS[@]}"; do
             safe_model="${model//\//_}"
             raw_file="$RAW_DIR/${safe_model}_${task}_${run}.json"
 
-            metrics=$(curl -sS \
+            metrics=$(printf 'Authorization: Bearer %s\n' "$GROQ_API_KEY" | curl -sS \
                 --connect-timeout 10 \
                 --max-time 45 \
                 -o "$raw_file" \
                 -w '%{http_code}\t%{time_total}' \
                 "$API_URL" \
-                -H "Authorization: Bearer $GROQ_API_KEY" \
+                -H @- \
                 -H "Content-Type: application/json" \
                 -d "$payload" || true)
 

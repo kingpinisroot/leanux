@@ -31,7 +31,9 @@ def test_pipeline_returns_clarification():
     result = generator.generate("Suche nach großen Logdateien")
 
     assert result.kind == "clarification"
-    assert result.content == "Welches Verzeichnis soll durchsucht werden?"
+    assert (
+        result.content == "Welches Verzeichnis soll durchsucht werden?"
+    )
 
 
 def test_pipeline_rejects_dangerous_command():

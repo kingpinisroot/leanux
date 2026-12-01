@@ -10,9 +10,8 @@ class CommandGenerator:
             raise ValueError("Prompt must not be empty.")
 
         clean_prompt = prompt.strip()
-        response = self.provider.generate(clean_prompt)
 
         return validate_response(
-            response,
+            self.provider.generate(clean_prompt),
             prompt=clean_prompt,
         )

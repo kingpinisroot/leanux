@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 import math
+import ipaddress
 import os
 import re
 import tomllib
@@ -14,12 +15,37 @@ CONFIG_PATH = Path.home() / ".config" / "leanux" / "config.toml"
 UNRESOLVED_ENV = re.compile(r"\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[^}]+\})")
 
 
+def _validate_base_url(base_url: str) -> None:
+    try:
+        parsed_url = urlsplit(base_url)
+        hostname = parsed_url.hostname
+        parsed_url.port
+    except ValueError as exc:
+        raise ConfigurationError(f"Invalid provider URL: {exc}") from exc
+    if (parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc
+            or not hostname or parsed_url.username is not None
+            or parsed_url.password is not None or parsed_url.query or parsed_url.fragment):
+        raise ConfigurationError(
+            "Provider URL must be a valid HTTP(S) URL without credentials, query or fragment."
+        )
+    if parsed_url.scheme == "http":
+        try:
+            local = ipaddress.ip_address(hostname).is_loopback
+        except ValueError:
+            local = hostname == "localhost"
+        if not local:
+            raise ConfigurationError("Remote provider URLs require HTTPS.")
+
+
 @dataclass(frozen=True)
 class ProviderConfig:
     base_url: str
     api_key: str
     model: str
     timeout: float = 30.0
+
+    def __post_init__(self) -> None:
+        _validate_base_url(self.base_url)
 
 
 def load_config(path: Path = CONFIG_PATH) -> ProviderConfig:
@@ -43,7 +69,7 @@ def load_config(path: Path = CONFIG_PATH) -> ProviderConfig:
         model = provider.get("model")
         raw_timeout = provider.get("timeout", 30.0)
 
-        if not all(isinstance(value, str) for value in (base_url, api_key, model)):
+        if not isinstance(base_url, str) or not isinstance(api_key, str) or not isinstance(model, str):
             raise ConfigurationError(
                 "base_url, api_key and model must be strings."
             )
@@ -70,26 +96,6 @@ def load_config(path: Path = CONFIG_PATH) -> ProviderConfig:
         if not math.isfinite(timeout) or timeout <= 0:
             raise ConfigurationError(
                 "Timeout must be a finite number greater than zero."
-            )
-
-        try:
-            parsed_url = urlsplit(base_url)
-            hostname = parsed_url.hostname
-            parsed_url.port
-        except ValueError as exc:
-            raise ConfigurationError(f"Invalid provider URL: {exc}") from exc
-
-        if (
-            parsed_url.scheme not in {"http", "https"}
-            or not parsed_url.netloc
-            or not hostname
-            or parsed_url.username is not None
-            or parsed_url.password is not None
-            or parsed_url.query
-            or parsed_url.fragment
-        ):
-            raise ConfigurationError(
-                "Provider URL must be a valid HTTP(S) URL without credentials, query or fragment."
             )
 
         return ProviderConfig(

@@ -134,3 +134,19 @@ def test_non_string_model_raises(tmp_path):
 
     with pytest.raises(ConfigurationError, match="strings"):
         load_config(path)
+
+
+@pytest.mark.parametrize('url', ['http://example.org/v1', 'http://192.168.1.1/v1', 'http://localhost.example.org/v1'])
+def test_remote_http_is_rejected(tmp_path, url):
+    with pytest.raises(ConfigurationError, match='HTTPS'):
+        load_config(write_config(tmp_path, base_url=url))
+
+
+@pytest.mark.parametrize('url', ['http://127.0.0.1:8000/v1', 'http://[::1]:8000/v1', 'https://example.org/v1'])
+def test_https_and_loopback_http_are_allowed(tmp_path, url):
+    assert load_config(write_config(tmp_path, base_url=url)).base_url == url
+
+
+def test_direct_provider_config_rejects_remote_http():
+    with pytest.raises(ConfigurationError, match='HTTPS'):
+        ProviderConfig('http://example.org/v1', 'secret', 'model')
