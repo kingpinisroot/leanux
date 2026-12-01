@@ -1,4 +1,4 @@
-# <h1 align="center">Leanux</h1>
+<h1 align="center">Leanux</h1>
 
 <p align="center">
   <strong>Plain language in. Raw shell command out.</strong>
@@ -63,8 +63,8 @@ Describe your task in natural language. Leanux generates the corresponding Linux
 ```bash
 find . -type f -size +500M
 ```
-**Show me the last 20 lines of a log
-file.**
+
+**Show me the last 20 lines of a log file.**
 
 ```bash
 tail -n 20 application.log
@@ -114,6 +114,8 @@ The terminal stays where it belongs: in your hands.
 
 ---
 
-**Built for Linux users who would rather get things done than memorize every command-line flag.**
-
-🐧 **Leanux**
+<p align="center">
+  <sub>Built for Linux users who would rather get things done than memorize every command-line flag.</sub>
+  <br />
+  <strong>🐧 Leanux</strong>
+</p>
